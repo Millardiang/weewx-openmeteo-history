@@ -1,6 +1,8 @@
 # weewx-openmeteo
 
-Adds historical weather from [Open-Meteo](https://open-meteo.com) to a WeeWX
+**[Weather data by Open-Meteo.com](https://open-meteo.com/)**
+
+Adds historical weather from [Open-Meteo](https://open-meteo.com/) to a WeeWX
 database, and fills gaps in a station's own records. Any skin that reads the
 WeeWX database can then use it. If DivumWX is installed, its extras database
 (cloud cover, sunshine, VPD, air density) is filled as well.
@@ -10,16 +12,26 @@ Needs WeeWX 5. No other Python packages.
 ## Install
 
     weectl extension install weewx-openmeteo.zip
+    sudo systemctl restart weewx
 
 Use `sudo` with a package install, or activate the virtual environment first
-with a pip install. No restart is needed.
+with a pip install.
 
 WeeWX has no official way for an extension to add a `weectl` command, so the
 installer asks to add a few marked lines to WeeWX's own `weectl.py`. If you say
-no, use `python3 .../bin/user/openmeteo_history.py` instead of
-`weectl openmeteo`. A WeeWX upgrade replaces `weectl.py`; to add the lines again:
+no, use the longer command that the installer shows.
 
-    python3 .../bin/user/openmeteo_history.py hook add
+## After a WeeWX upgrade
+
+You do not need to reinstall the extension. It, your settings and the imported
+records all stay. Only the `weectl openmeteo` command goes, because an upgrade
+replaces `weectl.py`. To put it back, for a package install:
+
+    sudo python3 /etc/weewx/bin/user/openmeteo_history.py hook add
+
+or for a pip install:
+
+    ~/weewx-venv/bin/python3 ~/weewx-data/bin/user/openmeteo_history.py hook add
 
 ## Use
 
@@ -52,6 +64,15 @@ To log out during a long run:
 
 If a run is interrupted, give the same command again and it carries on.
 
+## Units
+
+Open-Meteo's values are requested in metric units (degrees C, hPa, mm, m/s), and
+a reply in any other unit is refused. Before anything is written, every value is
+converted to the unit system the database already uses (US, METRIC or METRICWX),
+with WeeWX's own conversion routines. Each database is looked at separately, and
+the unit system is shown before you confirm. An empty database uses
+`target_unit` in `[StdConvert]`. The yearly table is always in metric units.
+
 ## What it does to your data
 
 * Records you already have are never changed or removed.
@@ -73,17 +94,29 @@ Downloads are kept in `openmeteo/` beside the databases, and can be deleted.
 
 ## Uninstall
 
-    python3 .../bin/user/openmeteo_history.py hook remove
+    python3 /etc/weewx/bin/user/openmeteo_history.py hook remove
     weectl extension uninstall openmeteo
 
-Imported records stay in the database.
+With a pip install, use the paths under "After a WeeWX upgrade". Imported records
+stay in the database.
 
 ## Data credit
 
-Weather data by [Open-Meteo.com](https://open-meteo.com), CC BY 4.0, free for
-non-commercial use. Generated using Copernicus Climate Change Service
-information (ERA5 and ERA5-Land).
+[Weather data by Open-Meteo.com](https://open-meteo.com/), under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see the
+[Open-Meteo licence page](https://open-meteo.com/en/licence). The free service is
+for non-commercial use. The values are converted to the database's units, and
+dew point, wind chill and similar are calculated from them.
 
-## Licence
+If your website shows the imported data, put this link next to it:
 
-GPLv3
+    <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>
+
+Generated using Copernicus Climate Change Service information (ERA5 and
+ERA5-Land).
+
+## Copyright and licence
+
+Copyright (C) 2026 Ian Millard
+
+GNU General Public License v3: see [LICENSE](LICENSE).

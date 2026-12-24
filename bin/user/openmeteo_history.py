@@ -1,5 +1,6 @@
 # weewx-openmeteo: add Open-Meteo history to a WeeWX database.
-# Distributed under the terms of the GNU General Public License v3 (GPLv3).
+# Copyright (C) 2026 Ian Millard
+# Distributed under the terms of the GNU General Public License v3 (GPLv3): see LICENSE.
 """Add historical weather from Open-Meteo to WeeWX, and fill gaps in a
 station's own records.
 
@@ -19,8 +20,12 @@ is done in short pieces, with a pause after each write.
 Existing records are never changed. 'import' skips a day on which there is any
 record, and 'fill-gaps' an hour in which there is one.
 
-Data: Open-Meteo.com (CC BY 4.0, free for non-commercial use), generated from
-Copernicus Climate Change Service information (ERA5 and ERA5-Land).
+Open-Meteo's metric values are converted to the unit system each database
+already uses before they are written.
+
+Weather data by Open-Meteo.com, https://open-meteo.com/ (CC BY 4.0, free for
+non-commercial use), generated from Copernicus Climate Change Service
+information (ERA5 and ERA5-Land).
 """
 import argparse
 import contextlib
@@ -44,7 +49,8 @@ try:
 except ImportError:
     fcntl = None
 
-VERSION = '1.0.0'
+VERSION = '1.0.1'
+CREDIT = 'Weather data by Open-Meteo.com  https://open-meteo.com/  (CC BY 4.0)'
 log = logging.getLogger(__name__)
 
 API = 'https://archive-api.open-meteo.com/v1/archive'
@@ -681,6 +687,7 @@ def run(cfg, args):
 
 
 def work(cfg, args, folder, progress):
+    import weewx.units
     from weeutil.weeutil import y_or_n
     gaps = args.openmeteo_command == 'fill-gaps'
     newest = datetime.date.today() - datetime.timedelta(days=DELAY_DAYS)
@@ -702,6 +709,7 @@ def work(cfg, args, folder, progress):
     running = weewxd_running()
     print('WeeWX is running, and can stay running.' if running else 'WeeWX is not running.')
     print('Place: %s, %s   Model: %s' % (lat, lon, args.model))
+    print(CREDIT)
     targets = find_targets(cfg, args)
     for t in targets:
         if t.path and not os.path.exists(t.path):
@@ -722,6 +730,8 @@ def work(cfg, args, folder, progress):
         else:
             print('  days left alone because they already have records: %d' % t.taken_days)
         print('  hours to add: %d' % len(t.wanted))
+        print("  units: Open-Meteo's are converted to %s, which this database uses"
+              % weewx.units.unit_nicknames.get(t.usys, t.usys))
     print()
     targets = [t for t in targets if t.wanted]
     if not targets:
@@ -864,7 +874,8 @@ def add_subparser(subparsers):
     p = subparsers.add_parser('openmeteo', prog='weectl openmeteo',
                               usage='%(prog)s import|fill-gaps|status --help',
                               help='Add Open-Meteo history and fill gaps.',
-                              description='Add historical weather from Open-Meteo, and fill gaps.')
+                              description='Add historical weather from Open-Meteo, and fill gaps.',
+                              epilog=CREDIT)
     commands = p.add_subparsers(dest='openmeteo_command', title='Which action to take', required=True)
     # dispatch() refuses what it does not know in every 5.x
     add_commands(commands, weectllib.dispatch, 'weectl openmeteo')
@@ -939,7 +950,8 @@ def main():
     except ImportError:
         sys.exit('This Python cannot find WeeWX 5. For a pip install, use the python3 '
                  'in its virtual environment, usually ~/weewx-venv/bin/python3.')
-    parser = argparse.ArgumentParser(description='Add Open-Meteo history to WeeWX, and fill gaps.')
+    parser = argparse.ArgumentParser(description='Add Open-Meteo history to WeeWX, and fill gaps.',
+                                     epilog=CREDIT)
     parser.add_argument('--version', action='version', version=VERSION)
     sub = parser.add_subparsers(dest='openmeteo_command', required=True)
     add_commands(sub, weectllib.dispatch, os.path.basename(sys.argv[0]))

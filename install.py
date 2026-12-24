@@ -1,5 +1,6 @@
 # weewx-openmeteo installer
-# Distributed under the terms of the GNU General Public License v3 (GPLv3).
+# Copyright (C) 2026 Ian Millard
+# Distributed under the terms of the GNU General Public License v3 (GPLv3): see LICENSE.
 import importlib.util
 import os
 import sys
@@ -16,10 +17,10 @@ def loader():
 class OpenMeteoInstaller(ExtensionInstaller):
     def __init__(self):
         super().__init__(
-            version='1.0.0',
+            version='1.0.1',
             name='openmeteo',
             description='Add Open-Meteo history and fill gaps: weectl openmeteo',
-            author='',
+            author='Ian Millard',
             files=[('bin/user', ['bin/user/openmeteo_history.py'])])
 
     def configure(self, engine):
@@ -37,11 +38,13 @@ class OpenMeteoInstaller(ExtensionInstaller):
         noprompt = '-y' in sys.argv or '--yes' in sys.argv
         print("\nTo provide 'weectl openmeteo', a few marked lines have to be added to WeeWX's own file\n"
               "  %s\nWithout them everything still works as\n  %s" % (module.find_weectl(), direct))
-        if y_or_n('Add them (y/n)? ', noprompt=noprompt) == 'n':
-            return False
-        try:
-            module.set_hook(target)
-            print("'weectl openmeteo' is ready. After a WeeWX upgrade, add it again with\n  %s hook add" % direct)
-        except OSError as e:
-            print('It could not be added: %s\nUse the longer command above.' % e)
+        if y_or_n('Add them (y/n)? ', noprompt=noprompt) != 'n':
+            try:
+                module.set_hook(target)
+                print("'weectl openmeteo' is ready. A WeeWX upgrade removes it. To put it back:\n"
+                      "  %s hook add" % direct)
+            except OSError as e:
+                print('It could not be added: %s\nUse the longer command above.' % e)
+        print('\n%s\n\nWhen this has finished, restart WeeWX:\n'
+              '  sudo systemctl restart weewx\n' % module.CREDIT)
         return False
